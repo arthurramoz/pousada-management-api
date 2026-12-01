@@ -1,0 +1,13 @@
+# Cache e arquivos compilados do Python
+__pycache__/
+*.py[cod]
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# Cache do pytest
+.pytest_cache/
+
+# Configuração local
+.env
