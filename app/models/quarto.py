@@ -17,9 +17,22 @@ class Quarto(ABC):
         if isinstance(numero, bool) or not isinstance(numero, int) or numero <= 0:
             raise DadoInvalidoError("O número do quarto deve ser um inteiro positivo.")
 
+        if (
+            not isinstance(valor_diaria, Decimal)
+            or not valor_diaria.is_finite()
+            or valor_diaria <= Decimal("0")
+        ):
+            raise DadoInvalidoError("O valor da diária deve ser um Decimal positivo.")
+        if (
+            isinstance(capacidade_maxima, bool)
+            or not isinstance(capacidade_maxima, int)
+            or capacidade_maxima <= 0
+        ):
+            raise DadoInvalidoError("A capacidade máxima deve ser um inteiro positivo.")
+
         self._numero = numero
-        self.valor_diaria = valor_diaria
-        self.capacidade_maxima = capacidade_maxima
+        self._valor_diaria = valor_diaria
+        self._capacidade_maxima = capacidade_maxima
         self.disponivel = disponivel
 
     @property
@@ -34,21 +47,9 @@ class Quarto(ABC):
     def valor_diaria(self) -> Decimal:
         return self._valor_diaria
 
-    @valor_diaria.setter
-    def valor_diaria(self, valor: Decimal) -> None:
-        if not isinstance(valor, Decimal) or not valor.is_finite() or valor <= Decimal("0"):
-            raise DadoInvalidoError("O valor da diária deve ser um Decimal positivo.")
-        self._valor_diaria = valor
-
     @property
     def capacidade_maxima(self) -> int:
         return self._capacidade_maxima
-
-    @capacidade_maxima.setter
-    def capacidade_maxima(self, valor: int) -> None:
-        if isinstance(valor, bool) or not isinstance(valor, int) or valor <= 0:
-            raise DadoInvalidoError("A capacidade máxima deve ser um inteiro positivo.")
-        self._capacidade_maxima = valor
 
     @property
     def disponivel(self) -> bool:
