@@ -4,7 +4,9 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.models.excecoes import ConflitoError, DadoInvalidoError, NaoEncontradoError
+from app.routes.hospede_routes import router as hospede_router
 from app.routes.quarto_routes import router as quarto_router
+from app.routes.reserva_routes import router as reserva_router
 
 DIRETORIO_DADOS_PADRAO = Path("dados")
 
@@ -42,6 +44,8 @@ def criar_app(diretorio_dados: str | Path = DIRETORIO_DADOS_PADRAO) -> FastAPI:
         )
 
     aplicacao.include_router(quarto_router)
+    aplicacao.include_router(hospede_router)
+    aplicacao.include_router(reserva_router)
     return aplicacao
 
 

@@ -1,9 +1,7 @@
-from pathlib import Path
-
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.controllers.quarto_controller import QuartoController
-from app.data.repositorio_json import RepositorioJson
+from app.routes.dependencias import obter_quarto_controller
 from app.routes.schemas import (
     QuartoDisponibilidadeEntrada,
     QuartoEntrada,
@@ -11,14 +9,6 @@ from app.routes.schemas import (
 )
 
 router = APIRouter(prefix="/quartos", tags=["Quartos"])
-
-
-def obter_quarto_controller(request: Request) -> QuartoController:
-    """Cria o controller de quartos usando o diretório JSON configurado na aplicação."""
-    diretorio_dados = Path(getattr(request.app.state, "diretorio_dados", "dados"))
-    repositorio = RepositorioJson(diretorio_dados / "quartos.json")
-    repositorio_reservas = RepositorioJson(diretorio_dados / "reservas.json")
-    return QuartoController(repositorio, repositorio_reservas)
 
 
 @router.post(

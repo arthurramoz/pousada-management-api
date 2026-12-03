@@ -11,3 +11,6 @@ venv/
 
 # Configuração local
 .env
+
+# Dados gerados pela API
+/dados/
