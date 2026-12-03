@@ -16,7 +16,7 @@ class QuartoEntrada(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    numero: int = Field(gt=0, description="Número identificador do quarto.")
+    numero: int = Field(strict=True, gt=0, description="Número identificador do quarto.")
     tipo: CategoriaQuarto = Field(
         description="Categoria do quarto (standard, luxo ou suite)."
     )
@@ -97,11 +97,11 @@ class ReservaEntrada(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    quarto_numero: int = Field(gt=0, description="Número do quarto reservado.")
-    hospede_id: int = Field(gt=0, description="Identificador do hóspede.")
+    quarto_numero: int = Field(strict=True, gt=0, description="Número do quarto reservado.")
+    hospede_id: int = Field(strict=True, gt=0, description="Identificador do hóspede.")
     data_entrada: date = Field(description="Data de entrada no formato YYYY-MM-DD.")
     data_saida: date = Field(description="Data de saída no formato YYYY-MM-DD.")
-    quantidade_hospedes: int = Field(description="Quantidade de hóspedes da reserva.")
+    quantidade_hospedes: int = Field(strict=True, description="Quantidade de hóspedes da reserva.")
 
 
 class ReservaResposta(BaseModel):
