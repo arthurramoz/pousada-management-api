@@ -1,3 +1,48 @@
-from fastapi import FastAPI
+from pathlib import Path
 
-app = FastAPI(title="API de Gerenciamento de Pousada")
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+
+from app.models.excecoes import ConflitoError, DadoInvalidoError, NaoEncontradoError
+from app.routes.quarto_routes import router as quarto_router
+
+DIRETORIO_DADOS_PADRAO = Path("dados")
+
+
+def criar_app(diretorio_dados: str | Path = DIRETORIO_DADOS_PADRAO) -> FastAPI:
+    """Cria e configura a aplicação FastAPI com repositório JSON e handlers de erro."""
+    aplicacao = FastAPI(title="API de Gerenciamento de Pousada")
+    aplicacao.state.diretorio_dados = Path(diretorio_dados)
+
+    @aplicacao.exception_handler(NaoEncontradoError)
+    async def tratar_nao_encontrado(
+        _request: Request, erro: NaoEncontradoError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"detail": erro.mensagem},
+        )
+
+    @aplicacao.exception_handler(ConflitoError)
+    async def tratar_conflito(
+        _request: Request, erro: ConflitoError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"detail": erro.mensagem},
+        )
+
+    @aplicacao.exception_handler(DadoInvalidoError)
+    async def tratar_dado_invalido(
+        _request: Request, erro: DadoInvalidoError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": erro.mensagem},
+        )
+
+    aplicacao.include_router(quarto_router)
+    return aplicacao
+
+
+app = criar_app()
