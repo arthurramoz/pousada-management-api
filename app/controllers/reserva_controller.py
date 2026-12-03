@@ -1,16 +1,13 @@
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from threading import Lock
 
 from app.controllers.hospede_controller import HospedeController
 from app.controllers.quarto_controller import QuartoController
+from app.controllers.vinculos_reservas import bloqueio_reservas
 from app.data.repositorio import Registro, Repositorio
 from app.models.excecoes import ConflitoError, DadoInvalidoError, NaoEncontradoError
 from app.models.reserva import Reserva
-
-_bloqueio_reservas = Lock()
-
 
 @dataclass(frozen=True)
 class ReservaCadastrada:
@@ -43,7 +40,7 @@ class ReservaController:
         quantidade_hospedes: int,
     ) -> ReservaCadastrada:
         """Cria uma reserva validando disponibilidade, período, capacidade e sobreposição."""
-        with _bloqueio_reservas:
+        with bloqueio_reservas:
             quarto = self._quarto_controller.buscar(quarto_numero)
             if not quarto.disponivel:
                 raise ConflitoError(
@@ -109,10 +106,11 @@ class ReservaController:
     def excluir(self, reserva_id: int) -> None:
         """Remove uma reserva pelo identificador."""
         chave = self._converter_chave(reserva_id)
-        try:
-            self._repositorio.excluir(chave)
-        except NaoEncontradoError:
-            raise NaoEncontradoError(f"Reserva {reserva_id} não encontrada.") from None
+        with bloqueio_reservas:
+            try:
+                self._repositorio.excluir(chave)
+            except NaoEncontradoError:
+                raise NaoEncontradoError(f"Reserva {reserva_id} não encontrada.") from None
 
     @staticmethod
     def _converter_chave(reserva_id: int) -> str:

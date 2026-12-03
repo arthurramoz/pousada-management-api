@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from threading import Lock
 
+from app.controllers.vinculos_reservas import bloqueio_reservas, tem_reserva_vinculada
 from app.data.repositorio import Registro, Repositorio
-from app.models.excecoes import DadoInvalidoError, NaoEncontradoError
+from app.models.excecoes import ConflitoError, DadoInvalidoError, NaoEncontradoError
 from app.models.hospede import Hospede
 
 _bloqueio_hospedes = Lock()
@@ -19,8 +20,9 @@ class HospedeCadastrado:
 class HospedeController:
     """Coordena as operações de cadastro e consulta de hóspedes."""
 
-    def __init__(self, repositorio: Repositorio) -> None:
+    def __init__(self, repositorio: Repositorio, repositorio_reservas: Repositorio) -> None:
         self._repositorio = repositorio
+        self._repositorio_reservas = repositorio_reservas
 
     def cadastrar(
         self,
@@ -64,10 +66,14 @@ class HospedeController:
     def excluir(self, hospede_id: int) -> None:
         """Remove um hóspede pelo identificador."""
         chave = self._converter_chave(hospede_id)
-        try:
-            self._repositorio.excluir(chave)
-        except NaoEncontradoError:
-            raise NaoEncontradoError(f"Hóspede {hospede_id} não encontrado.") from None
+        with bloqueio_reservas:
+            if tem_reserva_vinculada(self._repositorio_reservas, "hospede_id", hospede_id):
+                raise ConflitoError(f"O hóspede {hospede_id} possui reservas vinculadas.")
+
+            try:
+                self._repositorio.excluir(chave)
+            except NaoEncontradoError:
+                raise NaoEncontradoError(f"Hóspede {hospede_id} não encontrado.") from None
 
     @staticmethod
     def _converter_chave(hospede_id: int) -> str:

@@ -1,3 +1,4 @@
+from app.controllers.vinculos_reservas import bloqueio_reservas, tem_reserva_vinculada
 from app.data.repositorio import Registro, Repositorio
 from app.models.excecoes import ConflitoError, DadoInvalidoError, NaoEncontradoError
 from app.models.quarto import Luxo, Quarto, Standard, Suite
@@ -12,8 +13,9 @@ CATEGORIAS_QUARTO: dict[str, type[Quarto]] = {
 class QuartoController:
     """Coordena as operações de gerenciamento de quartos."""
 
-    def __init__(self, repositorio: Repositorio) -> None:
+    def __init__(self, repositorio: Repositorio, repositorio_reservas: Repositorio) -> None:
         self._repositorio = repositorio
+        self._repositorio_reservas = repositorio_reservas
 
     def cadastrar(
         self,
@@ -70,10 +72,14 @@ class QuartoController:
     def excluir(self, numero: int) -> None:
         """Remove um quarto cadastrado pelo número."""
         chave = self._converter_chave(numero)
-        try:
-            self._repositorio.excluir(chave)
-        except NaoEncontradoError:
-            raise NaoEncontradoError(f"Quarto {numero} não encontrado.") from None
+        with bloqueio_reservas:
+            if tem_reserva_vinculada(self._repositorio_reservas, "quarto_numero", numero):
+                raise ConflitoError(f"O quarto {numero} possui reservas vinculadas.")
+
+            try:
+                self._repositorio.excluir(chave)
+            except NaoEncontradoError:
+                raise NaoEncontradoError(f"Quarto {numero} não encontrado.") from None
 
     @staticmethod
     def _converter_chave(numero: int) -> str:

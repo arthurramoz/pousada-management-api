@@ -17,7 +17,8 @@ def obter_quarto_controller(request: Request) -> QuartoController:
     """Cria o controller de quartos usando o diretório JSON configurado na aplicação."""
     diretorio_dados = Path(getattr(request.app.state, "diretorio_dados", "dados"))
     repositorio = RepositorioJson(diretorio_dados / "quartos.json")
-    return QuartoController(repositorio)
+    repositorio_reservas = RepositorioJson(diretorio_dados / "reservas.json")
+    return QuartoController(repositorio, repositorio_reservas)
 
 
 @router.post(
